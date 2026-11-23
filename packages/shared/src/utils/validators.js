@@ -64,3 +64,22 @@ export function isValidCoordinates(lat, lng) {
 export function isValidWeight(weightKg) {
   return typeof weightKg === 'number' && !isNaN(weightKg) && weightKg >= 0.1 && weightKg <= 1000;
 }
+
+/**
+ * @notice Validates user password (min 8 characters)
+ * @param {string} password
+ * @return {boolean}
+ */
+export function isValidPassword(password) {
+  return typeof password === 'string' && password.length >= 8;
+}
+
+/**
+ * @notice Validates full name (min 2 characters, max 100 characters)
+ * @param {string} name
+ * @return {boolean}
+ */
+export function isValidName(name) {
+  return typeof name === 'string' && name.trim().length >= 2 && name.trim().length <= 100;
+}
+
