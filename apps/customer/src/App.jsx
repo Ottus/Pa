@@ -11,6 +11,7 @@ import { Input } from '@parcelo/shared/components/Input.jsx';
 import { Card } from '@parcelo/shared/components/Card.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
+import { BookDeliveryPage } from './pages/BookDeliveryPage.jsx';
 import {
   Package,
   ArrowRight,
@@ -135,32 +136,6 @@ function CustomerHome() {
   );
 }
 
-// Temporary Placeholder for Step 5 (/book)
-function BookingPlaceholder() {
-  return (
-    <div className="max-w-2xl mx-auto py-10 px-4 text-center">
-      <Card title="3-Step Delivery Booking Flow (/book)">
-        <div className="py-6 space-y-4">
-          <div className="w-12 h-12 rounded-full bg-[#14B8A6]/20 border border-[#14B8A6]/30 text-[#14B8A6] flex items-center justify-center mx-auto">
-            <PlusCircle className="w-6 h-6" />
-          </div>
-          <h2 className="font-heading text-xl font-bold text-[#F1F5F9]">
-            Step 5 Preparation: 3-Step Booking Engine
-          </h2>
-          <p className="text-sm text-[#94A3B8] font-body max-w-md mx-auto">
-            Step 3 authenticated session confirmed. Step 4 pricing engine ready. Step 5 will build the 3-step booking flow (Pickup/Dropoff, Package details, Quote &amp; Confirm).
-          </p>
-          <div className="pt-2">
-            <Link to="/">
-              <Button variant="secondary">Return to Home</Button>
-            </Link>
-          </div>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
 // Temporary Placeholder for Step 7 (/orders)
 function OrdersPlaceholder() {
   return (
@@ -271,7 +246,7 @@ export default function App() {
             element={
               <RoleGuard expectedApp="customer" allowedRoles={[ROLES.CUSTOMER]}>
                 <CustomerLayout>
-                  <BookingPlaceholder />
+                  <BookDeliveryPage />
                 </CustomerLayout>
               </RoleGuard>
             }

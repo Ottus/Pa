@@ -8,6 +8,14 @@ import {
 } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '../firebase/firebaseApp.js';
 import { ROLES } from '../constants/roles.js';
+import {
+  registerDemoUser,
+  verifyDemoLogin,
+  saveDemoSession,
+  loadDemoSession,
+  clearDemoSession,
+  DEMO_ACCOUNTS,
+} from '../utils/demoAuth.js';
 
 const AuthContext = createContext(null);
 
@@ -23,17 +31,19 @@ export function AuthProvider({ children, defaultRole = ROLES.CUSTOMER }) {
   const [isDemoMode, setIsDemoMode] = useState(!isFirebaseConfigured);
 
   useEffect(() => {
-    // If real Firebase keys are not configured, initialize with Demo Session
+    // Demo mode: restore persisted session (no auto-login — users sign in
+    // with the seeded dummy credentials or a self-registered account).
     if (!isFirebaseConfigured) {
-      console.info('[Parcelo Auth] Running in Mock/Demo Mode with role:', defaultRole);
-      const mockUser = {
-        uid: 'demo-user-123',
-        email: defaultRole === ROLES.ADMIN ? 'admin@parcelo.local' : 'customer@parcelo.local',
-        displayName: defaultRole === ROLES.ADMIN ? 'Lead Operations Admin' : 'Demo Customer',
-        phone: '+2348012345678',
-      };
-      setUser(mockUser);
-      setRole(defaultRole);
+      const sessionUser = loadDemoSession();
+      if (sessionUser) {
+        setUser({
+          uid: sessionUser.uid,
+          email: sessionUser.email,
+          displayName: sessionUser.name,
+          phone: sessionUser.phone,
+        });
+        setRole(sessionUser.role);
+      }
       setLoading(false);
       return;
     }
@@ -71,20 +81,22 @@ export function AuthProvider({ children, defaultRole = ROLES.CUSTOMER }) {
     return () => unsubscribe();
   }, [defaultRole]);
 
+  const toClientUser = (u) => ({
+    uid: u.uid,
+    email: u.email,
+    displayName: u.name || u.displayName || 'Parcelo User',
+    phone: u.phone || u.phoneNumber || null,
+  });
+
   // Sign In Action
   const login = async (email, password) => {
     if (!isFirebaseConfigured) {
-      // Mock login logic
-      const isOps = email.toLowerCase().includes('admin');
-      const assignedRole = isOps ? ROLES.ADMIN : ROLES.CUSTOMER;
-      const mockUser = {
-        uid: `demo-${Date.now()}`,
-        email,
-        displayName: isOps ? 'Ops Administrator' : 'Customer Account',
-      };
-      setUser(mockUser);
-      setRole(assignedRole);
-      return { user: mockUser, role: assignedRole };
+      const demoUser = verifyDemoLogin(email, password);
+      saveDemoSession(demoUser.email);
+      const clientUser = toClientUser(demoUser);
+      setUser(clientUser);
+      setRole(demoUser.role);
+      return { user: clientUser, role: demoUser.role };
     }
 
     const credential = await signInWithEmailAndPassword(auth, email, password);
@@ -97,16 +109,12 @@ export function AuthProvider({ children, defaultRole = ROLES.CUSTOMER }) {
   // Register Customer Action
   const register = async (email, password, name, phone) => {
     if (!isFirebaseConfigured) {
-      // Mock registration logic
-      const mockUser = {
-        uid: `demo-customer-${Date.now()}`,
-        email,
-        displayName: name || 'Registered Customer',
-        phone,
-      };
-      setUser(mockUser);
+      const demoUser = registerDemoUser({ email, password, name, phone });
+      saveDemoSession(demoUser.email);
+      const clientUser = toClientUser(demoUser);
+      setUser(clientUser);
       setRole(ROLES.CUSTOMER);
-      return { user: mockUser, role: ROLES.CUSTOMER };
+      return { user: clientUser, role: ROLES.CUSTOMER };
     }
 
     const credential = await createUserWithEmailAndPassword(auth, email, password);
@@ -122,26 +130,33 @@ export function AuthProvider({ children, defaultRole = ROLES.CUSTOMER }) {
   const logout = async () => {
     if (isFirebaseConfigured) {
       await signOut(auth);
+    } else {
+      clearDemoSession();
     }
     setUser(null);
     setRole(null);
   };
 
-  // Demo Role Switcher (Available in development/demo mode)
+  // Demo Role Switcher (development convenience — signs into the seeded
+  // demo account for that role, or signs out when null)
   const switchDemoRole = (newRole) => {
-    console.info(`[Parcelo Auth] Switched demo role to: ${newRole}`);
-    if (newRole === null) {
-      setUser(null);
-      setRole(null);
-    } else {
-      const isOps = newRole === ROLES.ADMIN;
-      setUser({
-        uid: `demo-${newRole}-uid`,
-        email: isOps ? 'admin@parcelo.local' : 'customer@parcelo.local',
-        displayName: isOps ? 'Lead Operations Admin' : 'Demo Customer',
-      });
-      setRole(newRole);
+    if (!isFirebaseConfigured) {
+      if (newRole === null) {
+        logout();
+        return;
+      }
+      const email =
+        newRole === ROLES.ADMIN ? DEMO_ACCOUNTS.ADMIN_EMAIL : DEMO_ACCOUNTS.CUSTOMER_EMAIL;
+      const password =
+        newRole === ROLES.ADMIN ? DEMO_ACCOUNTS.ADMIN_PASSWORD : DEMO_ACCOUNTS.CUSTOMER_PASSWORD;
+      const demoUser = verifyDemoLogin(email, password);
+      saveDemoSession(demoUser.email);
+      setUser(toClientUser(demoUser));
+      setRole(demoUser.role);
+      console.info(`[Parcelo Auth] Switched demo session to: ${demoUser.email}`);
+      return;
     }
+    console.info(`[Parcelo Auth] switchDemoRole ignored — live Firebase mode`);
   };
 
   const value = {

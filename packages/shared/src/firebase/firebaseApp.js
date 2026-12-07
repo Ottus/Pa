@@ -18,12 +18,14 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:123456789012:web:abcdef1234567890',
 };
 
-// Check if credentials are placeholders
-export const isFirebaseConfigured = Boolean(
-  import.meta.env.VITE_FIREBASE_API_KEY &&
-  !import.meta.env.VITE_FIREBASE_API_KEY.includes('Placeholder') &&
-  !import.meta.env.VITE_FIREBASE_API_KEY.includes('your_api_key')
-);
+// Check if credentials are placeholders (real keys start with "AIza" but are
+// never template strings like "..._HERE" / "YOUR_..." / "xxxxx")
+const rawApiKey = import.meta.env.VITE_FIREBASE_API_KEY || '';
+const looksLikePlaceholder =
+  !rawApiKey ||
+  /placeholder|your[_-]|_here|xxxxx|example/i.test(rawApiKey);
+
+export const isFirebaseConfigured = Boolean(rawApiKey) && !looksLikePlaceholder;
 
 // Initialize Firebase App
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();

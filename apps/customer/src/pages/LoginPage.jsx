@@ -7,6 +7,7 @@ import { Button } from '@parcelo/shared/components/Button.jsx';
 import { Input } from '@parcelo/shared/components/Input.jsx';
 import { WrongAppNotice } from '@parcelo/shared/components/WrongAppNotice.jsx';
 import { APP_URLS } from '@parcelo/shared/constants/appUrls.js';
+import { DEMO_ACCOUNTS } from '@parcelo/shared/utils/demoAuth.js';
 
 export function LoginPage() {
   const { login, role, user, logout, isDemoMode, switchDemoRole } = useAuth();
@@ -110,12 +111,12 @@ export function LoginPage() {
 
   // Quick Demo Logins for Reviewer
   const handleQuickDemoCustomer = async () => {
-    setEmail('customer@parcelo.local');
-    setPassword('CustomerPass123!');
+    setEmail(DEMO_ACCOUNTS.CUSTOMER_EMAIL);
+    setPassword(DEMO_ACCOUNTS.CUSTOMER_PASSWORD);
     setError('');
     try {
       setLoading(true);
-      await login('customer@parcelo.local', 'CustomerPass123!');
+      await login(DEMO_ACCOUNTS.CUSTOMER_EMAIL, DEMO_ACCOUNTS.CUSTOMER_PASSWORD);
       navigate('/');
     } catch (err) {
       setError(err.message);
@@ -125,12 +126,12 @@ export function LoginPage() {
   };
 
   const handleQuickDemoAdmin = async () => {
-    setEmail('admin@parcelo.local');
-    setPassword('AdminPass123!');
+    setEmail(DEMO_ACCOUNTS.ADMIN_EMAIL);
+    setPassword(DEMO_ACCOUNTS.ADMIN_PASSWORD);
     setError('');
     try {
       setLoading(true);
-      await login('admin@parcelo.local', 'AdminPass123!');
+      await login(DEMO_ACCOUNTS.ADMIN_EMAIL, DEMO_ACCOUNTS.ADMIN_PASSWORD);
       // Will render WrongAppNotice on state update
     } catch (err) {
       setError(err.message);
